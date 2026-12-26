@@ -1,0 +1,24 @@
+//! kpt — keyboard-first terminal client for KeePassXC databases.
+pub mod bench;
+pub mod cli;
+pub mod clipboard;
+pub mod clock;
+pub mod config;
+pub mod crypto;
+pub mod db;
+pub mod error;
+pub mod format;
+pub mod fsio;
+pub mod gen;
+pub mod harden;
+pub mod kdf;
+pub mod keys;
+pub mod rng;
+pub mod search;
+pub mod secret;
+pub mod ssss;
+pub mod store;
+pub mod totp;
+pub mod tui;
+pub mod xml;
+pub mod yubikey;

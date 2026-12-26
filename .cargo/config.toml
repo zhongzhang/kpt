@@ -1,0 +1,5 @@
+[target.aarch64-apple-darwin]
+# Apple Silicon (M1/M2/M3/M4): enable ARMv8 hardware AES intrinsics in `aes 0.8`
+# (constant-time hardware AESE/AESMC + ~10x faster AES-KDF and AES-256-CBC) and
+# ARMv8 SHA-2/SHA-3 crypto extensions. Linux targets are unaffected.
+rustflags = ["--cfg", "aes_armv8", "-C", "target-feature=+aes,+sha2,+sha3"]

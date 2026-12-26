@@ -1,0 +1,88 @@
+[package]
+name = "kpt"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"
+license = "GPL-3.0-or-later"
+description = "Keyboard-first terminal client for KeePassXC (KDBX 4 / 3.1) databases with YubiKey challenge-response"
+publish = false
+
+[features]
+default = ["hardware"]
+# Real YubiKey access (USB HID + PC/SC). Disable for a pure-software build.
+hardware = ["dep:pcsc", "dep:hidapi"]
+
+[dependencies]
+# crypto (RustCrypto)
+# `zeroize`: wipe expanded keys / keystream state on drop (final key, session key, inner stream key)
+aes = { version = "0.8", features = ["zeroize"] }
+cbc = { version = "0.1", features = ["std", "zeroize"] }
+chacha20 = { version = "0.9", features = ["zeroize"] }
+salsa20 = { version = "0.10", features = ["zeroize"] }
+twofish = { version = "0.7", features = ["zeroize"] }
+cipher = "0.4"
+argon2 = { version = "0.5", default-features = false, features = ["alloc", "zeroize"] }
+blake2 = { version = "0.10", default-features = false }
+sha2 = "0.10"
+sha1 = "0.10"
+hmac = "0.12"
+subtle = "2.6"
+zeroize = { version = "1.8", features = ["zeroize_derive"] }
+getrandom = "0.2"
+# format
+flate2 = "1"
+quick-xml = "0.42"
+base64 = "0.22"
+hex = "0.4"
+# app
+clap = { version = "4", features = ["derive"] }
+ratatui = "0.30"
+crossterm = "0.29"
+nucleo-matcher = "0.3"
+unicode-width = "0.2"
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
+dirs = "5"
+libc = "0.2"
+thiserror = "1"
+
+pcsc = { version = "2", optional = true }
+hidapi = { version = "2.6", optional = true, default-features = false, features = ["linux-static-hidraw", "macos-shared-device"] }
+
+# Clipboard: arboard on Linux; on macOS NSPasteboard directly (current-host-only
+# write + change-count clear, see src/clipboard.rs). Same crate versions arboard
+# already pulled in: no new crates in Cargo.lock.
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+arboard = { version = "3", default-features = false, features = ["wayland-data-control"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = { version = "0.6", default-features = false, features = ["std"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSPasteboard", "NSPasteboardItem"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSData", "NSString"] }
+
+[dev-dependencies]
+proptest = "1"
+tempfile = "3"
+
+[lints.rust]
+unused_must_use = "deny"
+unsafe_op_in_unsafe_fn = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "deny"
+todo = "deny"
+mem_forget = "deny"          # forget() skips Zeroize on secret buffers
+return_self_not_must_use = "warn"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+debug = false
+strip = true
+overflow-checks = true
+
+[profile.dev.package."*"]
+opt-level = 2
