@@ -11,10 +11,11 @@ test databases/vectors and upstream `ssss` 0.5 vectors. Choosing GPL-3.0-or-late
 derivative-work status and matches the ecosystem (KeePassXC GPL, keepassxcr GPL-3, ssss GPL-2+).
 
 Third-party material bundled:
-- `src/words.txt` — EFF Large Wordlist for passphrases, © Electronic Frontier Foundation, CC BY 3.0 US
-  (https://www.eff.org/dice). Copied from KeePassXC's `share/wordlists/eff_large.wordlist`.
-- `tests/data/*.kdbx|*.key|*.keyx`, `tests/data-xml/NewDatabase.xml` — KeePassXC test fixtures (GPL), test-only,
-  not compiled into the binary.
+- `src/words.txt` — EFF Large Wordlist for passphrases, © Electronic Frontier Foundation, licensed under
+  CC BY 3.0 US (<https://creativecommons.org/licenses/by/3.0/us/>; source: <https://www.eff.org/dice>).
+  Derived from KeePassXC's `share/wordlists/eff_large.wordlist` with the leading dice-roll index column stripped.
+- `tests/data/*.kdbx|*.key|*.keyx`, `tests/data-xml/NewDatabase.xml` — KeePassXC test fixtures, © KeePassXC Team,
+  licensed under `GPL-2.0-only OR GPL-3.0-only` (test-only; not compiled into the `kpt` binary).
 
-Dependencies (cargo-deny `licenses ok`, 2026-12-06): MIT / Apache-2.0 / BSD / ISC / Zlib / Unicode / MPL-2.0
-(nucleo-matcher). All compatible with GPL-3.0.
+Dependencies (`cargo-deny` CI `licenses ok`): MIT / Apache-2.0 / BSD-2-Clause / BSD-3-Clause / ISC / Zlib /
+Unicode-3.0 / MPL-2.0 (`nucleo-matcher`). All compatible with GPL-3.0-or-later.
