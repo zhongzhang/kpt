@@ -21,7 +21,9 @@
 
 ## Install
 
-Requires **Rust ≥ 1.80** and a C compiler (Xcode CLT on macOS; `build-essential pkg-config libpcsclite-dev libudev-dev` on Debian/Ubuntu).
+Prebuilt tarballs for **macOS (Apple Silicon)** and **Linux (`x86_64` / `arm64`)** — with `SHA256SUMS.txt` and GitHub build provenance attestations — are available on the [Releases page](https://github.com/zhongzhang/kpt/releases).
+
+Or build from source (requires **Rust ≥ 1.80** and a C compiler; on Debian/Ubuntu install `build-essential pkg-config libpcsclite-dev libudev-dev`):
 
 ```sh
 git clone https://github.com/zhongzhang/kpt.git && cd kpt
