@@ -41,7 +41,7 @@ crossterm = "0.29"
 nucleo-matcher = "0.3"
 unicode-width = "0.2"
 serde = { version = "1", features = ["derive"] }
-toml = "0.8"
+toml = "1.2"
 dirs = "5"
 libc = "0.2"
 thiserror = "1"
