@@ -6,17 +6,6 @@
 
 **A fast, memory-hardened, Vim-first terminal client (TUI + CLI) for KeePassXC (`.kdbx`) vaults** — with zero-permission macOS YubiKey challenge-response and built-in `ssss` 0.5-compatible Shamir Secret Sharing.
 
-```text
-┌─ vault.kdbx ───────────────────────────── KDBX4.0 · ChaCha20 · Argon2id 1GiB×8×8 ─┐
-│ Groups              │ Entries (3)                                                 │
-│ ▸ Root              │ ▸ GitHub         user@example.com       https://github.com  │
-│   Banking           │   Cloudflare     ops@example.com        https://dash.cf.com │
-│   Servers           │   AWS Prod       admin                  https://console.aws │
-├─ [NORMAL] / search · Enter open · y copy pw · t TOTP · s save · L lock · ? help ──┤
-│ ✓ Copied Password (concealed, clears in 10s)                                      │
-└───────────────────────────────────────────────────────────────────────────────────┘
-```
-
 ---
 
 ## Why `kpt`?
