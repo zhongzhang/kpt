@@ -59,15 +59,6 @@ kpt create ~/new.kdbx                # new vault: ChaCha20 + Argon2id (1 GiB / 8
 kpt resave --kdf-profile desktop ~/old.kdbx   # upgrade cipher/KDF in place
 ```
 
-### Split & Recover Master Passphrases (`ssss` 0.5 compatible)
-
-```sh
-kpt ssss split -t 2 -n 3 -w vault              # split passphrase (1024-bit + XTEA diffusion)
-kpt ssss split -t 2 -n 3 -s 160 -x -w yk2      # split a 20-byte YubiKey HMAC hex secret
-kpt ssss combine -t 2 --clip                   # recover straight to concealed clipboard
-kpt ssss combine -t 2 | kpt --pw-stdin ls ~/vault.kdbx   # pipe directly into kpt
-```
-
 ### Scriptable CLI (Zero Secrets in `argv` or Env)
 
 Pass credentials via `--pw-stdin` (refuses a TTY) or `--pw-fd N` (`N ≥ 3`). There is intentionally no `show` command — use `kpt clip` or the TUI.
