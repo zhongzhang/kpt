@@ -28,7 +28,7 @@ sha1 = "0.10"
 hmac = "0.12"
 subtle = "2.6"
 zeroize = { version = "1.8", features = ["zeroize_derive"] }
-getrandom = "0.2"
+getrandom = "0.4"
 # format
 flate2 = "1"
 quick-xml = "0.42"
