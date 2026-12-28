@@ -494,3 +494,59 @@ fn insert_ctrl_d_reports_removed_field_and_help_rows_are_truthful() {
     assert!(KEYMAP.iter().any(|b| b.keys.contains("Ctrl-S") && b.ctx.iter().any(|c| matches!(c, Ctx::View))));
     assert_eq!(std::fs::read(&p).unwrap(), before);
 }
+
+#[test]
+fn tui_sanitizes_control_and_bidi_across_insert_status_confirm_prompt_and_settings() {
+    let (_d, p) = fixture();
+    let (mut app, mut cfg) = unlocked(&p);
+    let ep = app.current_entry().unwrap().path.clone();
+    let nasty_name = "k\u{009B}31m\u{202E}x";
+    let nasty_val = "v\u{009D}52;c;YQ==\u{009C}\u{202E}end";
+    app.file
+        .as_mut()
+        .unwrap()
+        .db
+        .edit_entry(&ep, |e, _| db::set_field(e, nasty_name, nasty_val, false))
+        .unwrap();
+    app.refresh();
+
+    let assert_clean = |screen: &str, ctx: &str| {
+        for bad in ['\x1b', '\u{009B}', '\u{009D}', '\u{009C}', '\u{202E}'] {
+            assert!(!screen.contains(bad), "{ctx} leaked raw {bad:?}:\n{screen}");
+        }
+    };
+
+    press(&mut app, &mut cfg, &[k(KeyCode::Enter), ch('i')]);
+    let scr = draw_at(&mut app, 120, 30);
+    assert_clean(&scr, "Entry [INSERT] unfocused custom");
+    assert!(scr.contains("\\u{9b}"), "{scr}");
+    assert!(scr.contains("\\u{202e}"), "{scr}");
+
+    let inp = Input::new("a\u{009B}b");
+    assert_eq!(inp.render(false), "a\\u{9b}b");
+    assert_eq!(inp.cursor_x(false), "a\\u{9b}b".len() as u16);
+
+    press(&mut app, &mut cfg, &[k(KeyCode::Esc), ch('G'), ch('d')]);
+    assert!(app.status.contains("\\u{9b}") && !app.status.contains('\u{009B}'), "{}", app.status);
+    app.clip_left = Some((nasty_name.into(), 5));
+    app.say(Level::Warn, format!("raw {nasty_name} \x1b[31m"));
+    assert_clean(&draw_at(&mut app, 120, 30), "Status bar & clip_left");
+
+    app.confirm(format!("Danger {nasty_name} \x1b]0;pwn\x07"), Action::Quit, true);
+    assert_clean(&draw_at(&mut app, 120, 30), "Modal::Confirm");
+
+    app.modal = Modal::Prompt {
+        title: format!("Title {nasty_name} \x1b[2J"),
+        input: Input::new(nasty_val),
+        action: Action::ExCommand,
+    };
+    assert_clean(&draw_at(&mut app, 120, 30), "Modal::Prompt");
+
+    app.modal = Modal::Help { scroll: 0, filter: Input::new(nasty_val), under: Ctx::Entries };
+    assert_clean(&draw_at(&mut app, 120, 30), "Modal::Help");
+
+    app.modal = Modal::None;
+    app.file.as_mut().unwrap().path = p.with_file_name("v\x1b]0;x\x07\u{202E}.kdbx");
+    press(&mut app, &mut cfg, &[ch('S')]);
+    assert_clean(&draw_at(&mut app, 120, 30), "Modal::FileSettings");
+}

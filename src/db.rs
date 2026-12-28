@@ -682,7 +682,7 @@ impl Database {
         self.meta()
             .and_then(|m| m.child_text("HistoryMaxItems"))
             .and_then(|s| s.trim().parse::<i64>().ok())
-            .map(|n| if n < 0 { usize::MAX } else { n as usize })
+            .map(|n| if n < 0 { usize::MAX } else { usize::try_from(n).unwrap_or(usize::MAX) })
             .unwrap_or(10)
     }
 

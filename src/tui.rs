@@ -215,12 +215,22 @@ impl Input {
         self.wipe_spare();
         self.cur = i;
     }
-    /// Display columns before the cursor, as rendered by `render`.
     fn cursor_x(&self, masked: bool) -> u16 {
         let w: usize = if masked {
             self.cur
         } else {
-            self.s.chars().take(self.cur).map(|c| if c == '\n' { 1 } else { c.width().unwrap_or(0) }).sum()
+            self.s
+                .chars()
+                .take(self.cur)
+                .map(|c| {
+                    if c == '\n' {
+                        1
+                    } else {
+                        let mut b = [0u8; 4];
+                        crate::cli::term_safe_line(c.encode_utf8(&mut b), true).width()
+                    }
+                })
+                .sum()
         };
         u16::try_from(w).unwrap_or(u16::MAX)
     }
@@ -228,7 +238,8 @@ impl Input {
         if masked {
             "•".repeat(self.s.chars().count())
         } else {
-            self.s.replace('\n', "⏎")
+            let nl = Zeroizing::new(self.s.replace('\n', "⏎"));
+            crate::cli::term_safe_line(&nl, true).into_owned()
         }
     }
 }
@@ -4187,7 +4198,7 @@ fn entry_normal_key(app: &mut App, k: KeyEvent) {
                     snapshot_undo(fields, undo, dirty_burst, false);
                     fields[*fi].toggle_protected(false);
                     let state = if fields[*fi].protected { "protected" } else { "unprotected" };
-                    let fname = fields[*fi].name.s.clone();
+                    let fname = crate::cli::term_safe_line(&fields[*fi].name.s, true);
                     msg = Some(format!("Field '{fname}' marked {state} (u to undo, s to save)"));
                 }
                 sync_entry_meta(app);
@@ -4214,6 +4225,7 @@ fn entry_normal_key(app: &mut App, k: KeyEvent) {
                         }
                         sync_entry_meta(app);
                         if let Some(name) = removed {
+                            let name = crate::cli::term_safe_line(&name, true);
                             app.msg(format!("Removed custom field '{name}' (u to undo, s to save)"));
                         }
                     } else if k.code == KeyCode::Char('X') {
@@ -4929,7 +4941,8 @@ fn draw(f: &mut Frame, app: &mut App) {
     // status line: message (left) + state indicators (right)
     let mut right_spans: Vec<Span> = vec![];
     if let Some((what, n)) = &app.clip_left {
-        right_spans.push(Span::styled(format!(" ⎘ {what} {n}s "), th.warn()));
+        let safe_what = crate::cli::term_safe_line(what, true);
+        right_spans.push(Span::styled(format!(" ⎘ {safe_what} {n}s "), th.warn()));
     }
     let left_idle = app.idle.saturating_sub(app.last_input.elapsed()).as_secs();
     if left_idle <= 60 {
@@ -4956,8 +4969,9 @@ fn draw(f: &mut Frame, app: &mut App) {
             Level::Warn => ("! ", th.warn()),
             Level::Err => ("✗ ", th.err()),
         };
+        let safe_status = crate::cli::term_safe_line(&app.status, true);
         f.render_widget(
-            Paragraph::new(trunc(&format!("{glyph}{}", app.status), sc[0].width as usize)).style(st),
+            Paragraph::new(trunc(&format!("{glyph}{safe_status}"), sc[0].width as usize)).style(st),
             sc[0],
         );
     }
@@ -4980,8 +4994,9 @@ fn draw(f: &mut Frame, app: &mut App) {
         }
         Modal::Confirm { msg, danger, .. } => {
             let r = popup(f, area, 76, 6);
+            let safe_msg = crate::cli::term_safe_line(msg, true);
             f.render_widget(
-                Paragraph::new(msg.as_str()).wrap(Wrap { trim: true }).block(
+                Paragraph::new(safe_msg.as_ref()).wrap(Wrap { trim: true }).block(
                     Block::default()
                         .borders(Borders::ALL)
                         .title(if *danger { " Confirm — cannot be undone " } else { " Confirm " })
@@ -4993,8 +5008,9 @@ fn draw(f: &mut Frame, app: &mut App) {
         Modal::Prompt { title, input, .. } => {
             let r = popup(f, area, 60, 3);
             let (vis, cx) = window(&input.render(false), input.cursor_x(false), r.width.saturating_sub(2) as usize);
+            let safe_title = crate::cli::term_safe_line(title, true);
             f.render_widget(
-                Paragraph::new(vis).block(Block::default().borders(Borders::ALL).title(format!(" {title} "))),
+                Paragraph::new(vis).block(Block::default().borders(Borders::ALL).title(format!(" {safe_title} "))),
                 r,
             );
             f.set_cursor_position(Position { x: r.x + 1 + cx, y: r.y + 1 });
@@ -5164,12 +5180,14 @@ fn draw_file_settings(
     let inner_w = r.width.saturating_sub(2) as usize;
     let cur_sel = sel.min(rows_data.len().saturating_sub(1));
 
+    let safe_file_base = crate::cli::term_safe_line(&file_base, true);
+    let safe_key_desc = crate::cli::term_safe_line(&key_desc, true);
     let mut lines: Vec<Line> = vec![
         Line::from(trunc(
-            &format!(" File:    {file_base}  (KDBX {}.{} · inner: {inner_name})", hdr.major, hdr.minor),
+            &format!(" File:    {safe_file_base}  (KDBX {}.{} · inner: {inner_name})", hdr.major, hdr.minor),
             inner_w,
         )),
-        Line::from(trunc(&format!(" Key:     {key_desc}"), inner_w)).style(th.muted()),
+        Line::from(trunc(&format!(" Key:     {safe_key_desc}"), inner_w)).style(th.muted()),
         Line::from(trunc(&format!(" Stats:   {stats_line}"), inner_w)).style(th.muted()),
     ];
     if !timing_line.is_empty() {
@@ -5333,7 +5351,7 @@ fn draw_unlock(f: &mut Frame, app: &App, area: Rect) {
 fn draw_help(f: &mut Frame, area: Rect, under: Ctx, filter: &Input, scroll: u16, th: Theme) {
     let r = popup(f, area, 80, area.height.saturating_sub(2));
     // the filter scrolls like every other input, so the cursor never leaves the frame
-    let (fvis, fcx) = window(&filter.s, filter.cursor_x(false), r.width.saturating_sub(10) as usize);
+    let (fvis, fcx) = window(&filter.render(false), filter.cursor_x(false), r.width.saturating_sub(10) as usize);
     let mut lines = vec![Line::from(vec![
         Span::styled("Filter: ", th.muted()),
         Span::raw(if filter.s.is_empty() { "(type to filter)".to_string() } else { fvis }),
@@ -5544,13 +5562,14 @@ fn draw_entry(f: &mut Frame, app: &App, area: Rect) {
             } else {
                 let v = fl.effective_value();
                 let single = Zeroizing::new(v.replace('\n', "⏎"));
-                (Zeroizing::new(trunc(&single, val_w)), 0)
+                let safe = safe_zeroizing_line(&single);
+                (Zeroizing::new(trunc(&safe, val_w)), 0)
             };
             let (name, ncx) = if is_sel && *editing_name {
                 let (v, cx) = window(&fl.name.render(false), fl.name.cursor_x(false), NAME_W - 2);
                 (format!("[{v}]"), cx)
             } else {
-                (fl.name.s.clone(), 0)
+                (crate::cli::term_safe_line(&fl.name.s, true).into_owned(), 0)
             };
             let row_y = parts[0].y + u16::try_from(i - off).unwrap_or(0);
             if is_sel {

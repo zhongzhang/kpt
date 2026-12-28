@@ -1122,7 +1122,13 @@ fn argon2_compute(
                         // `cur_index` is in our exclusive `(lane, slice)` segment.
                         // Note: `cur_index` can never equal `prev_index` or `ref_index`, so
                         // `&mut matrix[cur_index]` never aliases `&matrix[prev_index]` / `&matrix[ref_index]`.
-                        debug_assert!(cur_index != prev_index && cur_index != ref_index);
+                        assert!(
+                            cur_index != prev_index
+                                && cur_index != ref_index
+                                && cur_index < matrix.len
+                                && prev_index < matrix.len
+                                && ref_index < matrix.len
+                        );
                         unsafe {
                             let ref_ptr = matrix.ptr.add(ref_index);
                             let dst_ptr = matrix.ptr_mut(cur_index);

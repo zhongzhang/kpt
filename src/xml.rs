@@ -189,6 +189,7 @@ impl Element {
     pub fn set_text(&mut self, t: &str) {
         use zeroize::Zeroize;
         self.secret = None;
+        self.attrs.retain(|(k, _)| k != "Protected");
         self.children.retain_mut(|n| match n {
             Node::Elem(_) => true,
             Node::Text(old) => {
@@ -565,5 +566,16 @@ mod tests {
         assert!(a.same_canonical_as(&b));
         b.secret = Some(Protected::from_str("other"));
         assert!(!a.same_canonical_as(&b));
+    }
+
+    #[test]
+    fn set_text_clears_protected_attribute_and_secret() {
+        let mut v = Element::new("Value");
+        v.set_attr("Protected", "True");
+        v.secret = Some(Protected::from_str("pw"));
+        v.set_text("plain");
+        assert!(!v.is_protected());
+        assert!(v.secret.is_none());
+        assert_eq!(v.text(), "plain");
     }
 }

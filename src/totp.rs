@@ -25,7 +25,7 @@ const STEAM: &[u8] = b"23456789BCDFGHJKMNPQRTVWXY";
 
 pub fn base32_decode(s: &str) -> Option<Zeroizing<Vec<u8>>> {
     // sized up front and wiped on every exit: the decoded seed never leaves a stale copy
-    let mut out = Zeroizing::new(Vec::with_capacity(s.len() * 5 / 8 + 1));
+    let mut out = Zeroizing::new(Vec::with_capacity(s.len().saturating_mul(5) / 8 + 1));
     let (mut buf, mut bits) = (0u64, 0u32);
     for c in s.chars() {
         if c == '=' || c == ' ' || c == '-' {
