@@ -433,15 +433,41 @@ fn pin_custom_field_delete_keys_in_insert_and_normal() {
 }
 
 #[test]
-fn pin_file_settings_enter_on_clean_vault_writes_the_file() {
+fn pin_file_settings_enter_is_a_hint_and_s_writes_the_file() {
     let (_d, p) = fixture();
-    let before = std::fs::read(&p).unwrap();
     let (mut app, mut cfg) = unlocked(&p);
+    // one real save first, so the vault has its one backup
+    press(&mut app, &mut cfg, &[ch('S'), ch('s')]);
+    assert!(matches!(app.modal, Modal::None), "{}", app.status);
+    let bak = p.with_file_name("b.kdbx.kpt.bak");
+    let before = std::fs::read(&p).unwrap();
+    let bak_before = std::fs::read(&bak).expect("first save left a backup");
+    assert_ne!(bak_before, before);
     press(&mut app, &mut cfg, &[ch('S')]);
     assert!(matches!(app.modal, Modal::FileSettings { .. }));
+    // stray Enter, nothing changed: no rewrite, the one backup is not rotated
     press(&mut app, &mut cfg, &[k(KeyCode::Enter)]);
+    assert_eq!(std::fs::read(&p).unwrap(), before, "Enter wrote the file");
+    assert_eq!(std::fs::read(&bak).unwrap(), bak_before, "Enter rotated the backup");
+    press(&mut app, &mut cfg, &[k(KeyCode::Right), k(KeyCode::Enter)]);
+    assert!(matches!(app.modal, Modal::FileSettings { .. }) && !dirty(&app));
+    assert_eq!(app.status, "Press s to save now, a to apply");
+    assert_eq!(std::fs::read(&p).unwrap(), before, "Enter wrote the file");
+    press(&mut app, &mut cfg, &[k(KeyCode::Esc)]);
+    assert!(matches!(app.modal, Modal::None) && !dirty(&app));
+    assert_eq!(std::fs::read(&p).unwrap(), before);
+    press(&mut app, &mut cfg, &[ch('S'), ch('s')]);
     assert!(matches!(app.modal, Modal::None), "{}", app.status);
     assert_ne!(std::fs::read(&p).unwrap(), before, "{}", app.status);
+    assert_eq!(std::fs::read(&bak).unwrap(), before, "s keeps the previous file as the backup");
+    // read-only vault: Enter gives the read-only warning, not the "press s" hint
+    app.file.as_mut().unwrap().read_only = true;
+    let saved = std::fs::read(&p).unwrap();
+    press(&mut app, &mut cfg, &[ch('S'), k(KeyCode::Enter)]);
+    assert!(app.status.contains("Read-only") && !app.status.contains("Press s"), "{}", app.status);
+    press(&mut app, &mut cfg, &[ch('s')]);
+    assert!(matches!(app.modal, Modal::FileSettings { .. }) && app.status.contains("Read-only"), "{}", app.status);
+    assert_eq!(std::fs::read(&p).unwrap(), saved, "read-only s wrote the file");
 }
 
 /// Patch 01: INSERT Ctrl-D says what it removed; an immediate Ctrl-Z brings it back.

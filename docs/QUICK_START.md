@@ -172,7 +172,7 @@ One Vim-style screen handles viewing, copying, editing, TOTP, and attachments �
 | `[INSERT]` | `^R`/`F9` · `^G`/`F5` · `^O`/`F8` · `^N`/`F7` · `^P`/`F6` · `^D` · `Alt-R`/`F2` · `Alt-Enter`/`^J` | Mask/reveal (secrets revealed by default in `[INSERT]`) · Generator · TOTP (with live code validation) · New field · Protect · Delete custom field (no confirm; `^Z` right away undoes) · Rename · Newline in Notes |
 
 *(F-key aliases are provided for `tmux`/`zellij` setups that intercept Ctrl shortcuts.)*
-*(zellij's default mode takes `Ctrl-S`/`G`/`P`/`N`/`O`/`T`: lock zellij with `Ctrl-G` first, or use the F-keys.)*
+*(zellij's default mode takes `Ctrl-S`/`G`/`P`/`N`/`O`/`T`: lock zellij with `Ctrl-G` first, or use the F-keys in `[INSERT]`; in `[NORMAL]` and Browse `s` writes to disk, `F10` only keeps in memory.)*
 *(Mac laptops: F-keys need `fn`; `Alt` chords need the terminal's "Option as Meta" setting.)*
 
 ---

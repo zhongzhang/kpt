@@ -457,7 +457,7 @@ const KEYMAP: &[Bind] = &[
     Bind { ctx: &[Ctx::Generator], keys: "Esc/q", label: "close", footer: true, mutating: false },
     Bind { ctx: &[Ctx::FileSettings], keys: "↑↓/jk", label: "row", footer: true, mutating: false },
     Bind { ctx: &[Ctx::FileSettings], keys: "←→/hl", label: "change", footer: true, mutating: true },
-    Bind { ctx: &[Ctx::FileSettings], keys: "Enter/s", label: "save now", footer: true, mutating: true },
+    Bind { ctx: &[Ctx::FileSettings], keys: "s", label: "save now", footer: true, mutating: true },
     Bind { ctx: &[Ctx::FileSettings], keys: "a", label: "apply", footer: true, mutating: true },
     Bind { ctx: &[Ctx::FileSettings], keys: "r", label: "reset", footer: false, mutating: true },
     Bind { ctx: &[Ctx::FileSettings], keys: "?/F1", label: "help", footer: false, mutating: false },
@@ -3452,7 +3452,18 @@ fn key(app: &mut App, k: KeyEvent) {
                     app.ok(format!("Staged file settings [{summary}] — press s to save"));
                     return;
                 }
-                KeyCode::Enter | KeyCode::Char('s') => {
+                KeyCode::Enter => {
+                    if !app.writable() {
+                        return;
+                    }
+                    app.msg(if qas {
+                        "Press s to save & quit, Esc to cancel"
+                    } else {
+                        "Press s to save now, a to apply"
+                    });
+                    return;
+                }
+                KeyCode::Char('s') => {
                     if !app.writable() {
                         return;
                     }
@@ -5073,7 +5084,7 @@ fn draw_file_settings(
     } else if fl.dirty {
         "[+] unsaved edits (current encryption settings)"
     } else {
-        "clean (Enter re-saves with fresh seeds)"
+        "clean (s re-saves with fresh seeds)"
     };
 
     let mut rows_data: Vec<(&'static str, String, Option<String>)> = vec![
@@ -5205,9 +5216,9 @@ fn draw_file_settings(
     let title = if ro {
         " File Security Settings [read-only] "
     } else if quit_after_save {
-        " Save Settings & Quit (Enter: save & quit · Esc: cancel) "
+        " Save Settings & Quit (s: save & quit · Esc: cancel) "
     } else {
-        " File Security & Save Settings (Enter: save now · a: apply) "
+        " File Security & Save Settings (s: save now · a: apply) "
     };
     f.render_widget(
         Paragraph::new(lines).wrap(Wrap { trim: false }).block(
@@ -6804,7 +6815,7 @@ mod tests {
         let (scr_staged, _) = render(&mut fx.app, 120, 24, None);
         assert!(scr_staged[0].contains("*KDBX4.0 · AES-256 · Argon2d 16MiB×1×2"), "{}", scr_staged[0]);
 
-        // Re-open via Ex `:settings`, flip cipher back to ChaCha20, Argon2d -> Argon2id, compression off, Enter to Save now.
+        // Re-open via Ex `:settings`, flip cipher back to ChaCha20, Argon2d -> Argon2id, compression off, s to Save now.
         press(&mut fx.app, KeyCode::Char(':'));
         if let Modal::Prompt { input, .. } = &mut fx.app.modal {
             input.set("settings");
@@ -6819,8 +6830,8 @@ mod tests {
             press(&mut fx.app, KeyCode::Down); // row 6: Compression
         }
         press(&mut fx.app, KeyCode::Right); // gzip -> none
-        press(&mut fx.app, KeyCode::Enter); // save now
-        assert!(fx.app.save_pending, "Enter in FileSettings did not schedule save");
+        press(&mut fx.app, KeyCode::Char('s')); // save now
+        assert!(fx.app.save_pending, "s in FileSettings did not schedule save");
         fx.app.save_pending = false;
         fx.app.do_save();
         assert!(!fx.app.file.as_ref().unwrap().dirty && !fx.app.settings_staged, "{}", fx.app.status);
@@ -6857,7 +6868,10 @@ mod tests {
         press(&mut fx.app, KeyCode::Char('S'));
         assert!(matches!(fx.app.modal, Modal::FileSettings { quit_after_save: true, .. }));
         press(&mut fx.app, KeyCode::Right); // ChaCha20 -> AES-256-CBC
-        press(&mut fx.app, KeyCode::Enter);
+        press(&mut fx.app, KeyCode::Enter); // hint only: Enter never writes
+        assert!(!fx.app.save_pending && !fx.app.quit && matches!(fx.app.modal, Modal::FileSettings { .. }));
+        assert_eq!(fx.app.status, "Press s to save & quit, Esc to cancel");
+        press(&mut fx.app, KeyCode::Char('s'));
         assert!(fx.app.save_pending && fx.app.quit_after_save && !fx.app.quit);
         fx.app.save_pending = false;
         fx.app.do_save();
@@ -6881,6 +6895,8 @@ mod tests {
         } else {
             panic!("modal closed unexpectedly on read-only Enter");
         }
+        press(&mut fx.app, KeyCode::Char('s'));
+        assert!(!fx.app.save_pending, "read-only FileSettings must not schedule save on s");
     }
 
     #[test]
