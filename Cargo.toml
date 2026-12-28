@@ -15,7 +15,7 @@ hardware = ["dep:pcsc", "dep:hidapi"]
 [dependencies]
 # crypto (RustCrypto)
 # `zeroize`: wipe expanded keys / keystream state on drop (final key, session key, inner stream key)
-aes = { version = "0.8", features = ["zeroize"] }
+aes = { version = "0.9", features = ["zeroize"] }
 cbc = { version = "0.1", features = ["std", "zeroize"] }
 chacha20 = { version = "0.9", features = ["zeroize"] }
 salsa20 = { version = "0.10", features = ["zeroize"] }
