@@ -125,7 +125,7 @@ Press **`?`** on any screen except Unlock (or **`F1`** inside Edit, Search, and 
 | `Tab` / `Shift-Tab` (`↑`/`↓`) | Move between Password, Key file, and YubiKey list |
 | `Ctrl-R` or `F5` | Rescan hot-plugged YubiKeys |
 | `Enter` | Unlock |
-| `Esc` / `Ctrl-C` | Quit (twice if unsaved edits are parked) |
+| `Esc` / `Ctrl-C` | Quit (while unsaved edits are parked `Ctrl-C` does not quit; `Esc` `Esc` discards them and quits) |
 
 ### Browse (Normal Mode)
 | Key | Action |
@@ -142,9 +142,9 @@ Press **`?`** on any screen except Unlock (or **`F1`** inside Edit, Search, and 
 | `p` | Open password / passphrase generator (`y`/`c`/`Enter` copy, `?` help) |
 | `s` or `Ctrl-S` or `:w` | Save vault to disk (atomic write + backups) |
 | `Ctrl-R` or `F5` or `:e` | Reload latest database from disk (for KeePassXC co-editing) |
-| `:` | Vim Ex prompt (`:w`, `:q`, `:wq`, `:q!`, `:e`, `:e!`, `:lock`) |
+| `:` | Vim Ex prompt (`:w`, `:q`, `:wq`, `:q!`, `:e`, `:e!`, `:settings`, `:lock`) |
 | `L` or `Ctrl-L` | Lock immediately (unsaved edits & open Entry draft stay parked safely) |
-| `q` | Quit (if unsaved: `s` save & quit, `y` discard & quit, other key cancel) |
+| `q` | Quit (if unsaved: `s` save & quit, `S` file settings first, `y` discard & quit, other key cancel) |
 
 ### Unified Entry Screen (`[NORMAL]` ↔ `[INSERT]`)
 One Vim-style screen handles viewing, copying, editing, TOTP, and attachments — protected secrets stay ChaCha20-sealed in memory except for the single field you are typing into.
@@ -156,22 +156,24 @@ One Vim-style screen handles viewing, copying, editing, TOTP, and attachments �
 | `[NORMAL]` | `i` / `a` / `e` | Enter `[INSERT]` mode directly on the highlighted field |
 | `[NORMAL]` | `o` / `^N` | Add custom field (`Tab`/`Enter` moves from `[name]` to value) |
 | `[NORMAL]` | `r` / `F2` | Rename highlighted custom field |
-| `[NORMAL]` | `d` / `Del` / `X` | Delete highlighted custom field or attachment (confirm) |
+| `[NORMAL]` | `d` / `Del` / `X` | `d`/`Del`: delete highlighted custom field at once (no confirm; `u` undoes) or attachment row (confirm) · `X`: remove an attachment (confirm; the first one when a field row is highlighted) |
 | `[NORMAL]` | `u` | Undo last draft edit |
 | `[NORMAL]` | `p` / `Ctrl-V` *(macOS)* | Paste clipboard text into highlighted field |
 | `[NORMAL]` | `v` | Toggle password / TOTP / protected-field reveal |
-| `[NORMAL]` | `H` | Entry History (`↑`/`↓` + `y`/`c`/`Space` copy old fields, `R` restore) |
+| `[NORMAL]` | `H` | Entry History (`Enter` opens a version; there `↑`/`↓` + `y`/`c`/`Space` copy old fields; `R` restore) |
 | `[NORMAL]` | `^G`/`F5` · `^O`/`F8` · `^P`/`F6` | Password generator (`Enter` set, `y`/`c` set & copy) · Add/edit TOTP · Toggle protect (custom) |
-| `[NORMAL]` | `s` / `Ctrl-S` / `:w` | Commit draft atomically and save straight to disk (stays in `[NORMAL]`) |
+| `[NORMAL]` | `s` / `Ctrl-S` / `:w` | Commit draft atomically and save straight to disk (stays in `[NORMAL]`); `F10` instead keeps the draft in memory and closes |
 | `[NORMAL]` | `Esc` / `q` | Close (`Esc Esc` if draft has unsaved changes; `:q!` discards draft) |
 | `[INSERT]` | `Esc` | Return to `[NORMAL]` (keeps all draft edits and auto-remasks secrets!) |
 | `[INSERT]` | `Tab` / `Enter` / `↑` `↓` | Move between fields (or from `[name]` to value on custom fields) |
 | `[INSERT]` | `Opt-←`/`→` · `Opt-Backspace`/`^W` · `^Z` | Jump word · Delete word / whitespace token · Undo active field edit burst |
-| `[INSERT]` | `Ctrl-S` / `F10` | Keep changes in memory & close to Browse (batch edits without touching YubiKey yet) |
+| `[INSERT]` | `Ctrl-S` / `F10` | Keep changes in memory & close to Browse (batch edits without touching YubiKey yet); nothing is written until `s` — note `Ctrl-S` writes the disk in `[NORMAL]` and Browse |
 | `[INSERT]` | `Ctrl-V` *(macOS)* · `Cmd+V` | `Ctrl-V`: paste text (auto-replaces `otpauth://` template) · `Cmd+V`: terminal text paste |
-| `[INSERT]` | `^R`/`F9` · `^G`/`F5` · `^O`/`F8` · `^N`/`F7` · `^P`/`F6` · `^D` · `Alt-R`/`F2` · `Alt-Enter`/`^J` | Mask/reveal (secrets revealed by default in `[INSERT]`) · Generator · TOTP (with live code validation) · New field · Protect · Delete custom field · Rename · Newline in Notes |
+| `[INSERT]` | `^R`/`F9` · `^G`/`F5` · `^O`/`F8` · `^N`/`F7` · `^P`/`F6` · `^D` · `Alt-R`/`F2` · `Alt-Enter`/`^J` | Mask/reveal (secrets revealed by default in `[INSERT]`) · Generator · TOTP (with live code validation) · New field · Protect · Delete custom field (no confirm; `^Z` right away undoes) · Rename · Newline in Notes |
 
 *(F-key aliases are provided for `tmux`/`zellij` setups that intercept Ctrl shortcuts.)*
+*(zellij's default mode takes `Ctrl-S`/`G`/`P`/`N`/`O`/`T`: lock zellij with `Ctrl-G` first, or use the F-keys.)*
+*(Mac laptops: F-keys need `fn`; `Alt` chords need the terminal's "Option as Meta" setting.)*
 
 ---
 

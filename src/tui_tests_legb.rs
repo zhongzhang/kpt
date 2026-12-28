@@ -273,3 +273,198 @@ fn legb_entry_modal_key_fuzz_never_panics() {
         app.esc_armed = app.esc_armed && seed % 5 != 0;
     }
 }
+
+// ---- key pins (2026-12-28): today's save / quit / lock / delete key behaviour ----
+
+fn ex(app: &mut App, cfg: &mut Config, cmd: &str) {
+    press(app, cfg, &[ch(':')]);
+    if let Modal::Prompt { input, .. } = &mut app.modal {
+        input.set(cmd);
+    }
+    press(app, cfg, &[k(KeyCode::Enter)]);
+}
+fn dirty(app: &App) -> bool {
+    app.file.as_ref().unwrap().dirty
+}
+/// Entry [NORMAL] with an edited Password draft.
+fn with_draft(p: &Path) -> (App, Config) {
+    let (mut app, mut cfg) = unlocked(p);
+    press(&mut app, &mut cfg, &[k(KeyCode::Enter), ch('i'), ch('x'), k(KeyCode::Esc)]);
+    assert!(matches!(app.modal, Modal::Entry { insert: false, .. }));
+    (app, cfg)
+}
+
+#[test]
+fn pin_entry_normal_f10_keeps_in_memory_ctrl_s_and_w_write_disk() {
+    let (_d, p) = fixture();
+    let before = std::fs::read(&p).unwrap();
+    let (mut app, mut cfg) = with_draft(&p);
+    press(&mut app, &mut cfg, &[k(KeyCode::F(10))]);
+    assert!(matches!(app.modal, Modal::None) && dirty(&app), "{}", app.status);
+    assert!(app.status.contains("unsaved"), "{}", app.status);
+    assert_eq!(std::fs::read(&p).unwrap(), before, "F10 wrote the file");
+    // Browse Ctrl-S writes the disk
+    press(&mut app, &mut cfg, &[ctrl('s')]);
+    assert!(!dirty(&app), "{}", app.status);
+    let saved = std::fs::read(&p).unwrap();
+    assert_ne!(saved, before);
+    // Entry [NORMAL] Ctrl-S: commit + disk write, entry stays open
+    press(&mut app, &mut cfg, &[k(KeyCode::Enter), ch('i'), ch('y'), k(KeyCode::Esc), ctrl('s')]);
+    assert!(matches!(app.modal, Modal::Entry { insert: false, .. }) && !dirty(&app), "{}", app.status);
+    let saved2 = std::fs::read(&p).unwrap();
+    assert_ne!(saved2, saved);
+    // :w with a draft commits and saves; :q! in the Entry discards the draft only
+    press(&mut app, &mut cfg, &[ch('i'), ch('z'), k(KeyCode::Esc)]);
+    ex(&mut app, &mut cfg, "w");
+    assert!(!dirty(&app) && std::fs::read(&p).unwrap() != saved2, "{}", app.status);
+    assert_eq!(field_val(&app, "Password").as_deref(), Some("pw-BANKxyz"));
+    press(&mut app, &mut cfg, &[ch('i'), ch('!'), k(KeyCode::Esc)]);
+    ex(&mut app, &mut cfg, "q!");
+    assert!(matches!(app.modal, Modal::None) && !app.quit && !dirty(&app), "{}", app.status);
+    press(&mut app, &mut cfg, &[k(KeyCode::Enter)]);
+    assert_eq!(field_val(&app, "Password").as_deref(), Some("pw-BANKxyz"));
+}
+
+#[test]
+fn pin_search_ctrl_s_and_quit_confirm_ctrl_s_f10_never_save_or_quit() {
+    let (_d, p) = fixture();
+    let before = std::fs::read(&p).unwrap();
+    let (mut app, mut cfg) = unlocked(&p);
+    app.mark_dirty();
+    press(&mut app, &mut cfg, &[ch('/'), ch('b'), ctrl('s')]);
+    assert_eq!(app.search.as_ref().map(|s| s.s.as_str()), Some("b"));
+    assert!(dirty(&app));
+    press(&mut app, &mut cfg, &[k(KeyCode::Esc)]);
+    for key in [ctrl('s'), k(KeyCode::F(10))] {
+        press(&mut app, &mut cfg, &[ch('q')]);
+        assert!(matches!(app.modal, Modal::Confirm { .. }));
+        press(&mut app, &mut cfg, &[key]);
+        assert!(matches!(app.modal, Modal::None) && !app.quit && dirty(&app), "{}", app.status);
+    }
+    ex(&mut app, &mut cfg, "q");
+    assert!(!app.quit && app.status.contains("Unsaved"), "{}", app.status);
+    ex(&mut app, &mut cfg, "q!");
+    assert!(app.quit);
+    assert_eq!(std::fs::read(&p).unwrap(), before);
+}
+
+#[test]
+fn pin_shift_l_is_text_in_insert_and_search_ctrl_n_p_move() {
+    let (_d, p) = fixture();
+    let (mut app, mut cfg) = unlocked(&p);
+    press(&mut app, &mut cfg, &[k(KeyCode::Enter), ch('i'), ch('L')]);
+    assert!(app.file.is_some(), "L locked in INSERT");
+    assert_eq!(field_val(&app, "Password").as_deref(), Some("pw-BANKL"));
+    press(&mut app, &mut cfg, &[k(KeyCode::Esc), k(KeyCode::Esc), k(KeyCode::Esc)]);
+    assert!(matches!(app.modal, Modal::None));
+    let root = app.db().root_group_path().unwrap();
+    app.file.as_mut().unwrap().db.add_entry(&root, &[("Title", "Bank2")]).unwrap();
+    app.refresh();
+    press(&mut app, &mut cfg, &[ch('/'), ch('b')]);
+    assert_eq!(app.esel.selected(), Some(0));
+    press(&mut app, &mut cfg, &[ctrl('n')]);
+    assert_eq!(app.esel.selected(), Some(1));
+    press(&mut app, &mut cfg, &[ctrl('p')]);
+    assert_eq!(app.esel.selected(), Some(0));
+    assert_eq!(app.search.as_ref().map(|s| s.s.as_str()), Some("b"));
+}
+
+#[test]
+fn pin_delete_confirm_s_cancels_and_dd_guard_is_300ms() {
+    let (_d, p) = fixture();
+    let before = std::fs::read(&p).unwrap();
+    let (mut app, mut cfg) = unlocked(&p);
+    let n = app.entries.len();
+    press(&mut app, &mut cfg, &[ch('d'), ch('s')]);
+    assert!(matches!(app.modal, Modal::None) && app.entries.len() == n && !dirty(&app), "{}", app.status);
+    assert_eq!(std::fs::read(&p).unwrap(), before);
+    // an aged confirm: the second `d` cancels
+    press(&mut app, &mut cfg, &[ch('d')]);
+    if let Modal::Confirm { opened_at, .. } = &mut app.modal {
+        *opened_at -= Duration::from_millis(400);
+    }
+    press(&mut app, &mut cfg, &[ch('d')]);
+    assert!(matches!(app.modal, Modal::None) && app.entries.len() == n);
+    // `dd` inside 300 ms keeps the confirm open; `y` still needed
+    press(&mut app, &mut cfg, &[ch('d'), ch('d')]);
+    assert!(matches!(app.modal, Modal::Confirm { .. }));
+    press(&mut app, &mut cfg, &[ch('y')]);
+    assert!(app.status.contains("Recycle Bin") && dirty(&app), "{}", app.status);
+}
+
+#[test]
+fn pin_custom_field_delete_keys_in_insert_and_normal() {
+    let (_d, p) = fixture();
+    let (mut app, mut cfg) = unlocked(&p);
+    let ep = app.current_entry().unwrap().path.clone();
+    app.file.as_mut().unwrap().db.add_attachment(&ep, "note.txt", b"hello", false).unwrap();
+    app.refresh();
+    // INSERT Ctrl-D on a standard field: nothing happens
+    press(&mut app, &mut cfg, &[k(KeyCode::Enter), ch('i'), ctrl('d')]);
+    assert_eq!(field_val(&app, "Password").as_deref(), Some("pw-BANK"));
+    assert!(matches!(app.modal, Modal::Entry { insert: true, undo: None, .. }));
+    // add custom field "New fieldpin" = 1 and write it to disk
+    press(&mut app, &mut cfg, &[k(KeyCode::Esc), ch('o')]);
+    typ(&mut app, &mut cfg, "pin");
+    press(&mut app, &mut cfg, &[k(KeyCode::Tab), ch('1'), k(KeyCode::Esc), ch('s')]);
+    assert!(!dirty(&app), "{}", app.status);
+    assert_eq!(field_val(&app, "New fieldpin").as_deref(), Some("1"));
+    // NORMAL `d` on it: removed at once (no confirm), `u` restores
+    press(&mut app, &mut cfg, &[ch('d')]);
+    assert!(matches!(app.modal, Modal::Entry { insert: false, .. }) && field_val(&app, "New fieldpin").is_none());
+    assert!(app.status.contains("Removed custom field 'New fieldpin'"), "{}", app.status);
+    press(&mut app, &mut cfg, &[ch('u'), k(KeyCode::Down)]); // `u` leaves the cursor one row up
+    assert_eq!(field_val(&app, "New fieldpin").as_deref(), Some("1"));
+    // NORMAL `X` on a field row: asks about the first attachment, field untouched
+    press(&mut app, &mut cfg, &[ch('X')]);
+    assert!(matches!(app.modal, Modal::Confirm { .. }), "{}", app.status);
+    press(&mut app, &mut cfg, &[ch('n')]);
+    assert_eq!(field_val(&app, "New fieldpin").as_deref(), Some("1"));
+    // INSERT Ctrl-D: removed at once; one typed char later Ctrl-Z x2 does not bring it back
+    press(&mut app, &mut cfg, &[ch('i'), ctrl('d')]);
+    assert!(field_val(&app, "New fieldpin").is_none());
+    press(&mut app, &mut cfg, &[ch('z'), ctrl('z'), ctrl('z')]);
+    assert!(field_val(&app, "New fieldpin").is_none() && app.status.contains("Nothing to undo"), "{}", app.status);
+    // ... but the draft is still discardable: the entry in the DB keeps the field
+    press(&mut app, &mut cfg, &[k(KeyCode::Esc), k(KeyCode::Esc), k(KeyCode::Esc)]);
+    assert!(matches!(app.modal, Modal::None) && !dirty(&app), "{}", app.status);
+    press(&mut app, &mut cfg, &[k(KeyCode::Enter)]);
+    assert_eq!(field_val(&app, "New fieldpin").as_deref(), Some("1"));
+}
+
+#[test]
+fn pin_file_settings_enter_on_clean_vault_writes_the_file() {
+    let (_d, p) = fixture();
+    let before = std::fs::read(&p).unwrap();
+    let (mut app, mut cfg) = unlocked(&p);
+    press(&mut app, &mut cfg, &[ch('S')]);
+    assert!(matches!(app.modal, Modal::FileSettings { .. }));
+    press(&mut app, &mut cfg, &[k(KeyCode::Enter)]);
+    assert!(matches!(app.modal, Modal::None), "{}", app.status);
+    assert_ne!(std::fs::read(&p).unwrap(), before, "{}", app.status);
+}
+
+/// Patch 01: INSERT Ctrl-D says what it removed; an immediate Ctrl-Z brings it back.
+/// The help table tells Ctrl-S (disk) and F10 (memory) apart in Entry [NORMAL].
+#[test]
+fn insert_ctrl_d_reports_removed_field_and_help_rows_are_truthful() {
+    let (_d, p) = fixture();
+    let before = std::fs::read(&p).unwrap();
+    let (mut app, mut cfg) = unlocked(&p);
+    press(&mut app, &mut cfg, &[k(KeyCode::Enter), ch('o')]);
+    typ(&mut app, &mut cfg, "pin");
+    press(&mut app, &mut cfg, &[k(KeyCode::Tab), ch('1'), ctrl('d')]);
+    assert!(field_val(&app, "New fieldpin").is_none());
+    assert_eq!(app.status, "Removed custom field 'New fieldpin' (^Z now to undo)");
+    press(&mut app, &mut cfg, &[ctrl('z')]);
+    assert_eq!(field_val(&app, "New fieldpin").as_deref(), Some("1"));
+    press(&mut app, &mut cfg, &[k(KeyCode::Esc), k(KeyCode::Esc), k(KeyCode::Esc), k(KeyCode::Enter), ch('?')]);
+    let help = draw_at(&mut app, 120, 60);
+    for row in ["save to disk, same as s", "keep in memory & close", "delete field now (u undoes)", "Ctrl-L"] {
+        assert!(help.contains(row), "help lacks {row:?}:\n{help}");
+    }
+    assert!(!help.contains("save disk / keep in memory"));
+    // the help filter "Ctrl-S" must find the Entry [NORMAL] row too
+    assert!(KEYMAP.iter().any(|b| b.keys.contains("Ctrl-S") && b.ctx.iter().any(|c| matches!(c, Ctx::View))));
+    assert_eq!(std::fs::read(&p).unwrap(), before);
+}

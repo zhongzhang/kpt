@@ -52,7 +52,7 @@ A slot that is programmed but not for HMAC-SHA1 challenge-response is not listed
 2. `?` → type `hist` → only history keys remain; `↑/↓` scroll; `Esc` clears the filter, `Esc` again closes. In Edit press `F1` → help → `Esc` returns to the same form.
 3. Cursor: in search, unlock and Edit the terminal cursor sits where you type; `←/→` move it; long text scrolls sideways.
 4. View → `v` reveals, `v` hides. `H` → history list shows "differs: …"; `Enter` shows that version; `R` → confirm → current version is pushed to history, the old one is now current; `s` saves; KeePassXC shows both in History.
-5. Edit an entry, change a field, press `L` (lock) → unlock → the form is back with your change; `F10` keeps it.
+5. Edit an entry, change a field, press `Ctrl-L` (or `Esc`, then `L`) to lock → unlock → the form is back with your change; `F10` keeps it.
 6. Inside zellij (or tmux): `F10` / `F9` / `F5` work in Edit where `Ctrl-S` / `Ctrl-G` are intercepted.
 7. `d` on an entry → confirm says "Recycle Bin"; `d` on an entry inside the Recycle Bin (or a subgroup of it) → confirm says "PERMANENTLY".
 8. Open a KDBX 3.1 copy or a `chmod 444` copy → `[read-only]` shown in the status line, `e/a/d/A` hidden from the footer and refused.

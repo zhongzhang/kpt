@@ -355,11 +355,11 @@ const ATTACHMENT_HINT: &str = "Attachments are kept as-is on save; d deletes one
 #[rustfmt::skip]
 const KEYMAP: &[Bind] = &[
     Bind { ctx: &[Ctx::Unlock], keys: "Enter", label: "unlock", footer: true, mutating: false },
-    Bind { ctx: &[Ctx::Unlock], keys: "Tab/↑↓", label: "field / key", footer: true, mutating: false },
+    Bind { ctx: &[Ctx::Unlock], keys: "Tab/S-Tab/↑↓", label: "field / key", footer: true, mutating: false },
     Bind { ctx: &[Ctx::Unlock], keys: "F5/^R", label: "rescan YubiKeys", footer: true, mutating: false },
     Bind { ctx: &[Ctx::Unlock], keys: "^V", label: "paste text", footer: false, mutating: false },
     Bind { ctx: &[Ctx::Unlock], keys: "Esc", label: "quit", footer: true, mutating: false },
-    Bind { ctx: &[Ctx::Unlock], keys: "Ctrl-C", label: "quit (never discards parked edits)", footer: false, mutating: false },
+    Bind { ctx: &[Ctx::Unlock], keys: "Ctrl-C", label: "quit (not while edits are parked: Esc Esc discards)", footer: false, mutating: false },
     Bind { ctx: &[Ctx::Unlock], keys: "^S/F10", label: "after a conflict: save parked edits aside", footer: false, mutating: true },
     Bind { ctx: B, keys: "/", label: "search", footer: true, mutating: false },
     Bind { ctx: E, keys: "Enter", label: "view", footer: true, mutating: false },
@@ -372,6 +372,7 @@ const KEYMAP: &[Bind] = &[
     Bind { ctx: E, keys: "d", label: "delete", footer: true, mutating: true },
     Bind { ctx: E, keys: "c/e/Del", label: "aliases: copy / edit / delete", footer: false, mutating: false },
     Bind { ctx: G, keys: "A", label: "new group", footer: true, mutating: true },
+    Bind { ctx: E, keys: "A", label: "new group", footer: false, mutating: true },
     Bind { ctx: G, keys: "r/R/F2", label: "rename group", footer: true, mutating: true },
     Bind { ctx: B, keys: ":", label: "vim cmd (:w :q :wq :q! :e :e! :settings :lock)", footer: false, mutating: false },
     Bind { ctx: B, keys: "^R/F5", label: "reload disk", footer: false, mutating: false },
@@ -388,7 +389,6 @@ const KEYMAP: &[Bind] = &[
     Bind { ctx: B, keys: "g/G", label: "top / bottom", footer: false, mutating: false },
     Bind { ctx: B, keys: "p", label: "password generator", footer: false, mutating: false },
     Bind { ctx: B, keys: "Ctrl-S", label: "save", footer: false, mutating: true },
-    Bind { ctx: B, keys: "Ctrl-L", label: "lock (KeePassXC)", footer: false, mutating: false },
     Bind { ctx: &[Ctx::Search], keys: "type", label: "filter", footer: true, mutating: false },
     Bind { ctx: &[Ctx::Search], keys: "↑↓ ^N/^P", label: "move", footer: true, mutating: false },
     Bind { ctx: &[Ctx::Search], keys: "^Y/^T", label: "pw/TOTP", footer: true, mutating: false },
@@ -405,9 +405,10 @@ const KEYMAP: &[Bind] = &[
     Bind { ctx: &[Ctx::View], keys: "a/e", label: "enter INSERT mode on field", footer: false, mutating: true },
     Bind { ctx: &[Ctx::View], keys: "o/^N/F7", label: "new custom field", footer: false, mutating: true },
     Bind { ctx: &[Ctx::View], keys: "r/F2", label: "rename custom field", footer: false, mutating: true },
-    Bind { ctx: &[Ctx::View], keys: "d/Del/X", label: "delete custom field / attachment", footer: false, mutating: true },
+    Bind { ctx: &[Ctx::View], keys: "d/Del", label: "delete field now (u undoes); attachment asks", footer: false, mutating: true },
+    Bind { ctx: &[Ctx::View], keys: "X", label: "remove attachment (asks; first one from a field row)", footer: false, mutating: true },
     Bind { ctx: &[Ctx::View], keys: "u", label: "undo draft edit", footer: false, mutating: false },
-    Bind { ctx: &[Ctx::View], keys: "^V/p", label: "paste text", footer: false, mutating: true },
+    Bind { ctx: &[Ctx::View], keys: "^V/p/P", label: "paste text", footer: false, mutating: true },
     Bind { ctx: &[Ctx::View], keys: "^P/F6", label: "toggle custom field protection", footer: false, mutating: true },
     Bind { ctx: &[Ctx::View], keys: "^O/F8", label: "add / edit TOTP", footer: false, mutating: true },
     Bind { ctx: &[Ctx::View], keys: "^G/F5", label: "generate password", footer: false, mutating: true },
@@ -415,9 +416,10 @@ const KEYMAP: &[Bind] = &[
     Bind { ctx: &[Ctx::View], keys: "H", label: "history", footer: false, mutating: false },
     Bind { ctx: &[Ctx::View], keys: "^D/^U PgDn/PgUp g/G", label: "jump rows", footer: false, mutating: false },
     Bind { ctx: &[Ctx::View, Ctx::HistoryItem], keys: "J/K ^E/^Y", label: "scroll long field", footer: false, mutating: false },
-    Bind { ctx: &[Ctx::View], keys: "^S/F10", label: "save disk / keep in memory", footer: false, mutating: true },
+    Bind { ctx: &[Ctx::View], keys: "Ctrl-S", label: "save to disk, same as s (entry stays open)", footer: false, mutating: true },
+    Bind { ctx: &[Ctx::View], keys: "F10", label: "keep in memory & close (not on disk yet)", footer: false, mutating: true },
     Bind { ctx: &[Ctx::View], keys: "S", label: "file settings & save", footer: false, mutating: false },
-    Bind { ctx: &[Ctx::View], keys: ":", label: "vim cmd (:w :wq :q :q! :e! :settings :lock)", footer: false, mutating: false },
+    Bind { ctx: &[Ctx::View], keys: ":", label: "vim cmd (:w :wq :q :q! :e :e! :settings :lock)", footer: false, mutating: false },
     Bind { ctx: &[Ctx::View], keys: "^R", label: "reload disk", footer: false, mutating: false },
     Bind { ctx: &[Ctx::View], keys: "Esc/q", label: "close", footer: true, mutating: false },
     Bind { ctx: &[Ctx::History], keys: "j/k ↑↓ g/G", label: "pick version", footer: true, mutating: false },
@@ -444,7 +446,7 @@ const KEYMAP: &[Bind] = &[
     Bind { ctx: &[Ctx::Edit], keys: "Alt-R/F2", label: "rename custom field", footer: false, mutating: true },
     Bind { ctx: &[Ctx::Edit], keys: "^D", label: "delete custom field", footer: false, mutating: true },
     Bind { ctx: &[Ctx::Edit], keys: "Alt-Enter/^J", label: "newline in Notes", footer: false, mutating: true },
-    Bind { ctx: &[Ctx::Edit, Ctx::Search, Ctx::Prompt], keys: "F1", label: "help (returns here)", footer: false, mutating: false },
+    Bind { ctx: &[Ctx::Groups, Ctx::Entries, Ctx::Edit, Ctx::Search, Ctx::Prompt], keys: "F1", label: "help (returns here)", footer: false, mutating: false },
     Bind { ctx: &[Ctx::Edit, Ctx::Search, Ctx::Prompt, Ctx::Unlock], keys: "^A/^E Opt-←/→ ^U/^K ^W", label: "home/end, word, kill", footer: false, mutating: false },
     Bind { ctx: &[Ctx::Generator], keys: "←→ +/-", label: "len/words", footer: true, mutating: false },
     Bind { ctx: &[Ctx::Generator], keys: "s", label: "symbols", footer: true, mutating: false },
@@ -460,16 +462,18 @@ const KEYMAP: &[Bind] = &[
     Bind { ctx: &[Ctx::FileSettings], keys: "r", label: "reset", footer: false, mutating: true },
     Bind { ctx: &[Ctx::FileSettings], keys: "?/F1", label: "help", footer: false, mutating: false },
     Bind { ctx: &[Ctx::FileSettings], keys: "Esc/q", label: "close", footer: true, mutating: false },
-    Bind { ctx: &[Ctx::Confirm], keys: "y", label: "yes", footer: true, mutating: false },
-    Bind { ctx: &[Ctx::Confirm], keys: "any other key", label: "cancel", footer: true, mutating: false },
+    Bind { ctx: &[Ctx::Confirm], keys: "y/Y", label: "yes", footer: true, mutating: false },
+    Bind { ctx: &[Ctx::Confirm], keys: "Esc/other key", label: "cancel", footer: true, mutating: false },
+    Bind { ctx: &[Ctx::Confirm], keys: "s/S", label: "quit dialog: save & quit / settings first", footer: false, mutating: true },
     Bind { ctx: &[Ctx::Prompt], keys: "Enter", label: "ok", footer: true, mutating: false },
     Bind { ctx: &[Ctx::Prompt], keys: "^V", label: "paste text", footer: false, mutating: false },
     Bind { ctx: &[Ctx::Prompt], keys: "Esc", label: "cancel", footer: true, mutating: false },
     Bind { ctx: &[Ctx::Help], keys: "type", label: "filter", footer: true, mutating: false },
     Bind { ctx: &[Ctx::Help], keys: "↑↓ PgUp/PgDn", label: "scroll", footer: true, mutating: false },
     Bind { ctx: &[Ctx::Help], keys: "^V", label: "paste filter", footer: false, mutating: false },
-    Bind { ctx: &[Ctx::Help], keys: "Esc/?/F1", label: "close", footer: true, mutating: false },
+    Bind { ctx: &[Ctx::Help], keys: "Esc/?/F1", label: "close (? if no filter)", footer: true, mutating: false },
     Bind { ctx: &[Ctx::View, Ctx::History, Ctx::HistoryItem, Ctx::Edit, Ctx::Generator, Ctx::FileSettings, Ctx::Confirm, Ctx::Prompt, Ctx::Search, Ctx::Help], keys: "Ctrl-C", label: "back (same as Esc; never copies)", footer: false, mutating: false },
+    Bind { ctx: &[Ctx::Groups, Ctx::Entries, Ctx::Search, Ctx::View, Ctx::History, Ctx::HistoryItem, Ctx::Edit, Ctx::Generator, Ctx::FileSettings, Ctx::Confirm, Ctx::Prompt, Ctx::Help], keys: "Ctrl-L", label: "lock (any screen; L too where you are not typing)", footer: false, mutating: false },
 ];
 
 /// Footer hint spans for `ctx`, truncated to `width` with a trailing `?:more`.
@@ -4390,20 +4394,21 @@ fn entry_insert_key(app: &mut App, k: KeyEvent) {
             return;
         }
         KeyCode::Char('d') if ctrl => {
-            let mut deleted = false;
+            let mut deleted = None;
             if let Modal::Entry { fields, sel, editing_name, undo, dirty_burst, .. } = &mut app.modal {
                 if fields.get(*sel).is_some_and(|f| !f.std) {
                     snapshot_undo(fields, undo, dirty_burst, false);
-                    fields.remove(*sel);
+                    deleted = Some(fields.remove(*sel).name.s.clone());
                     *sel = sel.saturating_sub(1);
                     fields[*sel].unseal();
                     *editing_name = false;
                     *dirty_burst = false;
-                    deleted = true;
                 }
             }
-            if deleted {
+            if let Some(name) = deleted {
                 sync_entry_meta(app);
+                let name = crate::cli::term_safe_line(&name, true);
+                app.msg(format!("Removed custom field '{name}' (^Z now to undo)"));
             }
             return;
         }
